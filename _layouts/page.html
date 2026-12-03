@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% if page.index_for == "writings" %}Writings{% elsif page.index_for == "briefings" %}Briefings{% else %}{{ page.title }}{% endif %}{% if page.list_page and page.list_page > 1 %}, page {{ page.list_page }}{% endif %} — Patrick Wong</title>
     <meta name="description" content="Personal site of Patrick Wong.">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    {% include theme-head.html %}
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/styles.css?v=20261128-reading">
+    <link rel="stylesheet" href="/styles.css?v=20261203-v2">
   </head>
   <body class="is-reading">
     <div class="ground is-still" aria-hidden="true">
@@ -95,10 +94,12 @@
           {% assign locked = true %}
         {% endif %}
         <article lang="{{ page.lang | default: 'en' }}"{% if locked %} data-locked{% endif %}>
-          <h1>{{ page.title }}</h1>
+          <h1{% if page.section == "about" %} data-i18n="about"{% endif %}>{{ page.title }}</h1>
+          {% if page.date %}
           <p class="entry-meta">
             <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: '%Y-%m-%d' }}</time>{% if page.author %} · {{ page.author }}{% endif %}
           </p>
+          {% endif %}
           {% if locked %}
           <div class="lock" id="lock">
             <p class="lock-prompt" id="lock-prompt"></p>
@@ -115,7 +116,7 @@
           <div class="prose">{{ content }}</div>
           {% endif %}
         </article>
-        {% if site.giscus %}
+        {% if site.giscus and page.comments != false %}
         <section class="comments" id="comments" aria-label="Comments" data-i18n-label="comments" hidden
           data-giscus-repo="{{ site.giscus.repo }}"
           data-giscus-repo-id="{{ site.giscus.repo_id }}"
@@ -125,8 +126,7 @@
           data-giscus-strict="{{ site.giscus.strict }}"
           data-giscus-reactions-enabled="{{ site.giscus.reactions_enabled }}"
           data-giscus-emit-metadata="{{ site.giscus.emit_metadata }}"
-          data-giscus-input-position="{{ site.giscus.input_position }}"
-          data-giscus-theme="{{ site.giscus.theme }}"></section>
+          data-giscus-input-position="{{ site.giscus.input_position }}"></section>
         {% endif %}
         {% endif %}
       </main>
@@ -134,6 +134,6 @@
         <a class="credit" href="https://commons.wikimedia.org/wiki/File:Killerwhales_jumping.jpg">Photo: Robert Pittman / NOAA</a>
       </footer>
     </div>
-    <script src="/site.js?v=20261128-reading"></script>
+    <script src="/site.js?v=20261203-v2"></script>
   </body>
 </html>

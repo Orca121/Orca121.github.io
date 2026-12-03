@@ -12,6 +12,9 @@
       writings: "文字",
       sections: "栏目",
       home: "首页",
+      about: "关于",
+      themeToNight: "切到夜晚",
+      themeToDay: "切到白天",
       places: "页面",
       pinned: "置顶",
       pager: "分页",
@@ -33,6 +36,9 @@
       writings: "文字",
       sections: "欄目",
       home: "首頁",
+      about: "關於",
+      themeToNight: "切到夜晚",
+      themeToDay: "切到白天",
       places: "頁面",
       pinned: "置頂",
       pager: "分頁",
@@ -54,6 +60,9 @@
       writings: "Writings",
       sections: "Sections",
       home: "Home",
+      about: "About",
+      themeToNight: "Switch to night",
+      themeToDay: "Switch to day",
       places: "Pages",
       pinned: "Pinned",
       pager: "Pagination",
@@ -121,6 +130,7 @@
     button.setAttribute("aria-activedescendant", options[indexOf(text.lang)].id);
     refreshCredit();
     refreshLockPrompt();
+    refreshThemeToggle();
     refreshGiscus();
   }
 
@@ -550,7 +560,7 @@
     script.setAttribute("data-reactions-enabled", commentsSection.getAttribute("data-giscus-reactions-enabled"));
     script.setAttribute("data-emit-metadata", commentsSection.getAttribute("data-giscus-emit-metadata"));
     script.setAttribute("data-input-position", commentsSection.getAttribute("data-giscus-input-position"));
-    script.setAttribute("data-theme", commentsSection.getAttribute("data-giscus-theme"));
+    script.setAttribute("data-theme", resolvedTheme());
     script.setAttribute("data-lang", giscusLang(currentLang()));
     commentsSection.appendChild(script);
     giscusLoaded = true;
@@ -560,7 +570,49 @@
     loadGiscus(true);
   }
 
+  /* Day and night switch */
+  var themeToggle = document.querySelector(".theme-toggle");
+
+  function resolvedTheme() {
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+
+  function restyleGiscus() {
+    var frame = document.querySelector("iframe.giscus-frame");
+    if (!frame || !frame.contentWindow) return;
+    frame.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: resolvedTheme() } } },
+      "https://giscus.app"
+    );
+  }
+
+  function refreshThemeToggle() {
+    if (!themeToggle) return;
+    var text = copy[document.documentElement.lang] || copy.en;
+    var dark = resolvedTheme() === "dark";
+    themeToggle.setAttribute("aria-label", dark ? text.themeToDay : text.themeToNight);
+  }
+
+  function initThemeToggle() {
+    if (!themeToggle || !window.__pwTheme) return;
+    themeToggle.addEventListener("click", function () {
+      window.__pwTheme.set(resolvedTheme() === "dark" ? "light" : "dark");
+      refreshThemeToggle();
+      restyleGiscus();
+    });
+
+    var media = window.matchMedia("(prefers-color-scheme: dark)");
+    function follow() {
+      if (window.__pwTheme.get()) return;
+      refreshThemeToggle();
+      restyleGiscus();
+    }
+    if (media.addEventListener) media.addEventListener("change", follow);
+    else if (media.addListener) media.addListener(follow);
+  }
+
   apply(preferredLanguage());
   initGround();
   initLock();
+  initThemeToggle();
 })();

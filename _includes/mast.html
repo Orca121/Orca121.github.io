@@ -1,25 +1,37 @@
 <header class="mast">
   <nav class="sections" data-i18n-label="sections" aria-label="Sections">
-    <a href="/" data-i18n="home">Home</a>
+    {% if page.homepage != true %}<a href="/" data-i18n="home">Home</a>{% endif %}
     <a href="/briefings/" data-i18n="briefings"{% if page.section == "briefings" or page.index_for == "briefings" %} aria-current="page"{% endif %}>Briefings</a>
     <a href="/writings/" data-i18n="writings"{% if page.section == "writings" or page.index_for == "writings" %} aria-current="page"{% endif %}>Writings</a>
+    <a href="/about/" data-i18n="about"{% if page.section == "about" %} aria-current="page"{% endif %}>About</a>
   </nav>
-  <div class="lang">
+  <div class="mast-tools">
     <button
       type="button"
-      class="lang-button"
-      aria-haspopup="listbox"
-      aria-expanded="false"
-      aria-controls="lang-list"
-      aria-label="Language"
+      class="theme-toggle"
+      data-i18n-label="themeToNight"
+      aria-label="Switch to night"
     >
-      <span class="lang-value">English</span>
-      <span class="caret" aria-hidden="true"></span>
+      <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13 9.6A5.6 5.6 0 0 1 6.4 3a5.6 5.6 0 1 0 6.6 6.6Z" fill="currentColor"/></svg>
+      <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="2.9" fill="currentColor"/><g stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="M8 1v1.7M8 13.3V15M1 8h1.7M13.3 8H15M2.9 2.9l1.2 1.2M11.9 11.9l1.2 1.2M13.1 2.9l-1.2 1.2M4.1 11.9l-1.2 1.2"/></g></svg>
     </button>
-    <ul id="lang-list" class="lang-list" role="listbox" aria-label="Language" hidden>
-      <li id="opt-zh-CN" role="option" data-lang="zh-CN" lang="zh-CN" aria-selected="false">简体中文</li>
-      <li id="opt-zh-HK" role="option" data-lang="zh-HK" lang="zh-HK" aria-selected="false">繁體中文</li>
-      <li id="opt-en" role="option" data-lang="en" lang="en" aria-selected="true">English</li>
-    </ul>
+    <div class="lang">
+      <button
+        type="button"
+        class="lang-button"
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        aria-controls="lang-list"
+        aria-label="Language"
+      >
+        <span class="lang-value">English</span>
+        <span class="caret" aria-hidden="true"></span>
+      </button>
+      <ul id="lang-list" class="lang-list" role="listbox" aria-label="Language" hidden>
+        <li id="opt-zh-CN" role="option" data-lang="zh-CN" lang="zh-CN" aria-selected="false">简体中文</li>
+        <li id="opt-zh-HK" role="option" data-lang="zh-HK" lang="zh-HK" aria-selected="false">繁體中文</li>
+        <li id="opt-en" role="option" data-lang="en" lang="en" aria-selected="true">English</li>
+      </ul>
+    </div>
   </div>
 </header>

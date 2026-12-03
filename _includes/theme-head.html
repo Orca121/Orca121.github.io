@@ -1,0 +1,53 @@
+<meta name="theme-color" content="#ffffff">
+<script>
+(function () {
+  var KEY = "pw-theme";
+  var root = document.documentElement;
+  var media = window.matchMedia("(prefers-color-scheme: dark)");
+  var stored = null;
+
+  try {
+    stored = localStorage.getItem(KEY);
+    if (stored !== "light" && stored !== "dark") stored = null;
+  } catch (error) {
+    /* Storage can be blocked; follow the system. */
+  }
+
+  root.classList.add("has-js");
+
+  function paint() {
+    var dark = stored ? stored === "dark" : media.matches;
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    root.setAttribute("data-theme-source", stored ? "manual" : "auto");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#000000" : "#ffffff");
+  }
+
+  paint();
+
+  function follow() {
+    if (!stored) paint();
+  }
+
+  if (media.addEventListener) media.addEventListener("change", follow);
+  else if (media.addListener) media.addListener(follow);
+
+  window.__pwTheme = {
+    get: function () {
+      return stored;
+    },
+    resolved: function () {
+      return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    },
+    set: function (value) {
+      stored = value === "dark" ? "dark" : "light";
+      try {
+        localStorage.setItem(KEY, stored);
+      } catch (error) {
+        /* Ignore private-mode storage failures. */
+      }
+      paint();
+    }
+  };
+})();
+</script>

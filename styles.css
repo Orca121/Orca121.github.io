@@ -2,17 +2,35 @@
   --paper: #ffffff;
   --ink: #111111;
   --quiet: #5a5a5a;
+  --scrim: #ffffff;
+  --scrim-alpha: 0.52;
+  --reading-scrim-alpha: 0.62;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif", serif;
   color-scheme: light;
 }
 
+/* Dark tokens are declared twice on purpose: once for the no-JS case, and once
+   for the switch. Keep the two blocks in sync. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --paper: #000000;
     --ink: #ffffff;
     --quiet: #a3a3a3;
+    --scrim: #000000;
+    --scrim-alpha: 0.76;
+    --reading-scrim-alpha: 0.8;
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --paper: #000000;
+  --ink: #ffffff;
+  --quiet: #a3a3a3;
+  --scrim: #000000;
+  --scrim-alpha: 0.76;
+  --reading-scrim-alpha: 0.8;
+  color-scheme: dark;
 }
 
 * {
@@ -60,25 +78,12 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: #ffffff;
-  opacity: 0.52;
-}
-
-@media (prefers-color-scheme: dark) {
-  .ground::after {
-    background: #000000;
-    opacity: 0.76;
-  }
+  background: var(--scrim);
+  opacity: var(--scrim-alpha);
 }
 
 body.is-reading .ground::after {
-  opacity: 0.62;
-}
-
-@media (prefers-color-scheme: dark) {
-  body.is-reading .ground::after {
-    opacity: 0.8;
-  }
+  opacity: var(--reading-scrim-alpha);
 }
 
 .page {
@@ -96,6 +101,55 @@ body.is-reading .ground::after {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.35rem 1.2rem;
+}
+
+.mast-tools {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Day and night. Hidden until the head script has resolved a theme, so the
+   button never appears as a dead control without JS. */
+.theme-toggle {
+  display: none;
+}
+
+.has-js .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.has-js .theme-toggle:hover,
+.has-js .theme-toggle:focus-visible {
+  color: var(--ink);
+}
+
+.has-js .theme-toggle:focus-visible {
+  outline: 1px solid var(--quiet);
+  outline-offset: 3px;
+}
+
+.theme-toggle svg {
+  display: block;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.theme-toggle .icon-sun,
+:root[data-theme="dark"] .theme-toggle .icon-moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .icon-sun {
+  display: block;
 }
 
 .sections {
@@ -304,6 +358,13 @@ body.is-reading main.reading .lock {
 
 .prose blockquote p {
   margin: 0.3rem 0;
+}
+
+.prose hr {
+  margin: 2.4rem 0;
+  border: 0;
+  border-top: 1px solid var(--quiet);
+  opacity: 0.5;
 }
 
 .index a:focus-visible {
