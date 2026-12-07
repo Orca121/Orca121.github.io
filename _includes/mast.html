@@ -3,6 +3,8 @@
     {% if page.homepage != true %}<a href="/" data-i18n="home">Home</a>{% endif %}
     <a href="/briefings/" data-i18n="briefings"{% if page.section == "briefings" or page.index_for == "briefings" %} aria-current="page"{% endif %}>Briefings</a>
     <a href="/writings/" data-i18n="writings"{% if page.section == "writings" or page.index_for == "writings" %} aria-current="page"{% endif %}>Writings</a>
+    <a href="/search/" data-i18n="search"{% if page.section == "search" %} aria-current="page"{% endif %}>Search</a>
+    <a href="/archive/" data-i18n="archive"{% if page.section == "archive" %} aria-current="page"{% endif %}>Archive</a>
     <a href="/about/" data-i18n="about"{% if page.section == "about" %} aria-current="page"{% endif %}>About</a>
   </nav>
   <div class="mast-tools">

@@ -19,6 +19,10 @@ GitHub Pages 用 Jekyll 从 `master` 根目录发布。首页仍是手写的 `in
 | `_includes/mast.html` | 页眉：栏目链接、深浅开关、语言菜单。首页的 front matter 写了 `homepage: true`，所以页眉里不出现「首页」 |
 | `site.js` | 语言下拉菜单、背景照片、深浅开关、文章上锁和 giscus 评论。语言选择保存在 `localStorage`（键名 `pw-lang`）。没有保存过的选择时，页面用英文。当前照片记在 `pw-frame`：只在首页轮换；首页载入或刷新会从下一张开始，从内页返回首页时也会先换到下一张，然后继续轮换；进入内页后固定显示离开首页时的照片，刷新内页或在不同的内页之间移动（例如从「简报」到「文字」）都不改变照片。上锁文章随机选中的问题记在 `sessionStorage`（键名 `pw-lock-question:路径`），解锁状态记在 `sessionStorage`（键名 `pw-unlocked:路径`），刷新同一标签页保持同一道题、不会再问。深浅选择记在 `localStorage`（键名 `pw-theme`），见下面「白天与黑夜」 |
 | `icon.svg` | 浏览器标签上的字母标记 |
+| `search.md` `search.json` | 搜索页面和构建时生成的搜索索引；搜索交互在 `site.js` |
+| `archive.md` `archive/` | 归档入口，以及生成器生成的年、月页面 |
+| `404.html` | 同风格的找不到页面 |
+| `scripts/generate_indexes.py` | 只用 Python 标准库生成集合分页和年、月归档 |
 | `images/` | 六张彩色照片，公有领域 |
 | `_briefings/` | 简报的 Markdown。每篇需有标题、日期、作者 Stanley、`kind`（`daily` 或 `weekly`） |
 | `_writings/` | 文字的 Markdown。每篇需有标题和日期 |
@@ -59,7 +63,33 @@ pinned: true
 
 简报和文字列表每页 10 篇。先按置顶、再按日期从新到旧排成一列，然后分页；置顶不会在每一页重复出现。未写 `pinned` 或 `lock` 的篇目保持不置顶、不上锁。
 
-这是给 GitHub Pages 用的做法：不用集合上的分页插件。第 1 页仍是 `/briefings/` 和 `/writings/`。从第 2 页起，由本机脚本生成普通 Jekyll 页面，地址是 `/briefings/page/2/`、`/writings/page/2/` 这样。篇目不足一页时，不显示翻页，也不生成后续页。
+这是给 GitHub Pages 用的做法：不用集合上的分页插件。第 1 页仍是 `/briefings/` 和 `/writings/`。从第 2 页起，由仓库里的 `scripts/generate_indexes.py` 生成普通 Jekyll 页面，地址是 `/briefings/page/2/`、`/writings/page/2/` 这样。篇目不足一页时，不显示翻页，也不生成后续页。
+
+新增、删除文章或修改日期后，在提交前运行：
+
+```bash
+python scripts/generate_indexes.py
+```
+
+生成文件带有 `generated_by` 标记；脚本会更新仍需要的页面、清理自己生成的过期页面，不删除手写文件。生成结果需要一起提交。
+
+## 按年和按月归档
+
+`/archive/` 按年、月汇总简报和文字，并显示篇数。年份页是 `/archive/2026/`，月份页是 `/archive/2026/12/`。这些页面同样由 `python scripts/generate_indexes.py` 生成，按日期从新到旧排列，不受置顶影响。
+
+## 全站搜索
+
+页眉的「搜索」进入 `/search/`。搜索覆盖首页、关于页、简报和文字，匹配标题、提要、日期和正文；多个空格分隔的关键词须同时匹配，中文可直接整段搜索。结果地址使用 `/search/?q=关键词`，可以直接分享或刷新。
+
+`search.json` 由 Jekyll 在每次构建时生成，不需要单独维护。上锁文章只索引标题、提要、日期和栏目，不把锁住的正文写进搜索索引。搜索在浏览器中完成，不使用外部搜索服务。
+
+## 上一篇与下一篇
+
+简报和文字各自按日期正序衔接。文章底部的「上一篇」指向较早的一篇，「下一篇」指向较晚的一篇；两个栏目不会互相串联。
+
+## 404 页面
+
+根目录的 `404.html` 使用同一页面布局、背景、主题和语言设置，并提供首页、搜索和归档入口。
 
 ## 关于页
 
@@ -105,8 +135,9 @@ lock: true
 GitHub Pages 从默认分支 `master` 的根目录（`/`）发布，并由 Jekyll 生成简报和文字页面。
 
 1. 修改页面或新增 Markdown。
-2. 把改动提交并推送到 `master`。
-3. 站点会自动重新发布。通常几分钟后可以在 <https://orca121.github.io> 看到更新。
+2. 如果增删了简报、文字或修改了日期，运行 `python scripts/generate_indexes.py`。
+3. 把源文件和生成页面一起提交并推送到 `master`。
+4. 站点会自动重新发布。通常几分钟后可以在 <https://orca121.github.io> 看到更新。
 
 发布状态在仓库的 **Settings → Pages**。来源应为 **Deploy from a branch**，分支选 `master`，文件夹选 `/ (root)`。
 

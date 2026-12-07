@@ -12,6 +12,8 @@
       writings: "文字",
       sections: "栏目",
       home: "首页",
+      search: "搜索",
+      archive: "归档",
       about: "关于",
       themeToNight: "切到夜晚",
       themeToDay: "切到白天",
@@ -20,6 +22,16 @@
       pager: "分页",
       previousPage: "上一页",
       nextPage: "下一页",
+      searchLabel: "搜索全站",
+      searchSubmit: "搜索",
+      searchLoading: "正在搜索…",
+      searchResults: "{count} 条结果",
+      searchNoResults: "没有找到匹配内容。",
+      searchError: "搜索暂时不可用，请再试一次。",
+      entryPager: "文章导航",
+      previousArticle: "上一篇",
+      nextArticle: "下一篇",
+      notFound: "页面不存在，或已经搬走。",
       lockLabel: "答案",
       lockSubmit: "解锁",
       lockError: "答案不对。",
@@ -36,6 +48,8 @@
       writings: "文字",
       sections: "欄目",
       home: "首頁",
+      search: "搜尋",
+      archive: "歸檔",
       about: "關於",
       themeToNight: "切到夜晚",
       themeToDay: "切到白天",
@@ -44,6 +58,16 @@
       pager: "分頁",
       previousPage: "上一頁",
       nextPage: "下一頁",
+      searchLabel: "搜尋全站",
+      searchSubmit: "搜尋",
+      searchLoading: "正在搜尋…",
+      searchResults: "{count} 條結果",
+      searchNoResults: "找不到相符內容。",
+      searchError: "搜尋暫時無法使用，請再試一次。",
+      entryPager: "文章導覽",
+      previousArticle: "上一篇",
+      nextArticle: "下一篇",
+      notFound: "頁面不存在，或已經搬走。",
       lockLabel: "答案",
       lockSubmit: "解鎖",
       lockError: "答案不對。",
@@ -60,6 +84,8 @@
       writings: "Writings",
       sections: "Sections",
       home: "Home",
+      search: "Search",
+      archive: "Archive",
       about: "About",
       themeToNight: "Switch to night",
       themeToDay: "Switch to day",
@@ -68,6 +94,16 @@
       pager: "Pagination",
       previousPage: "Previous",
       nextPage: "Next",
+      searchLabel: "Search this site",
+      searchSubmit: "Search",
+      searchLoading: "Searching…",
+      searchResults: "{count} results",
+      searchNoResults: "No matching pages.",
+      searchError: "Search is unavailable. Please try again.",
+      entryPager: "Article navigation",
+      previousArticle: "Previous",
+      nextArticle: "Next",
+      notFound: "This page does not exist, or it has moved.",
       lockLabel: "Answer",
       lockSubmit: "Unlock",
       lockError: "Wrong answer.",
@@ -130,6 +166,7 @@
     button.setAttribute("aria-activedescendant", options[indexOf(text.lang)].id);
     refreshCredit();
     refreshLockPrompt();
+    refreshSearch();
     refreshThemeToggle();
     refreshGiscus();
   }
@@ -226,6 +263,7 @@
   });
 
   var refreshCredit = function () {};
+  var refreshSearch = function () {};
   var FRAME = "pw-frame";
 
   function readFrame(area, count) {
@@ -381,6 +419,202 @@
         else arm();
       });
     }
+  }
+
+  /* Full-site search. Locked documents only expose their title and summary. */
+  var searchForm = document.getElementById("search-form");
+  var searchInput = document.getElementById("search-query");
+  var searchStatus = document.getElementById("search-status");
+  var searchResults = document.getElementById("search-results");
+  var searchIndex = null;
+  var searchRequest = null;
+  var searchQuery = "";
+  var searchMatches = [];
+  var searchRun = 0;
+  var searchFailed = false;
+
+  function searchCopy() {
+    return copy[document.documentElement.lang] || copy.en;
+  }
+
+  function normalizeSearch(value) {
+    return String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+  }
+
+  function searchTokens() {
+    var normalized = normalizeSearch(searchQuery);
+    return normalized ? normalized.split(" ") : [];
+  }
+
+  function loadSearchIndex() {
+    if (!searchRequest) {
+      searchRequest = window.fetch("/search.json", { credentials: "same-origin" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("Search index request failed");
+          return response.json();
+        })
+        .then(function (index) {
+          searchIndex = index;
+          return index;
+        })
+        .catch(function (error) {
+          searchRequest = null;
+          throw error;
+        });
+    }
+    return searchRequest;
+  }
+
+  function scoreSearchItem(item, tokens, query) {
+    var title = normalizeSearch(item.title);
+    var description = normalizeSearch(item.description);
+    var content = normalizeSearch(item.content);
+    var date = normalizeSearch(item.date);
+    var haystack = title + "\n" + description + "\n" + content + "\n" + date;
+    var score = title.indexOf(query) >= 0 ? 40 : 0;
+
+    for (var i = 0; i < tokens.length; i += 1) {
+      var token = tokens[i];
+      if (haystack.indexOf(token) < 0) return 0;
+      if (title.indexOf(token) >= 0) score += 12;
+      if (description.indexOf(token) >= 0) score += 5;
+      if (content.indexOf(token) >= 0) score += 2;
+      if (date.indexOf(token) >= 0) score += 3;
+    }
+    return score;
+  }
+
+  function searchSnippet(item, tokens) {
+    if (item.description) return item.description;
+    var content = String(item.content || "").replace(/\s+/g, " ").trim();
+    if (!content) return "";
+    var normalized = content.toLocaleLowerCase();
+    var position = -1;
+    for (var i = 0; i < tokens.length; i += 1) {
+      position = normalized.indexOf(tokens[i]);
+      if (position >= 0) break;
+    }
+    if (position < 0) position = 0;
+    var start = Math.max(0, position - 60);
+    var end = Math.min(content.length, position + 150);
+    return (start > 0 ? "…" : "") + content.slice(start, end) + (end < content.length ? "…" : "");
+  }
+
+  function renderSearchResults() {
+    if (!searchResults || !searchStatus) return;
+    var text = searchCopy();
+    var tokens = searchTokens();
+    searchResults.textContent = "";
+
+    if (!searchMatches.length) {
+      searchStatus.textContent = text.searchNoResults;
+      return;
+    }
+
+    searchStatus.textContent = text.searchResults.replace("{count}", String(searchMatches.length));
+    if (document.documentElement.lang === "en" && searchMatches.length === 1) {
+      searchStatus.textContent = "1 result";
+    }
+
+    searchMatches.forEach(function (match) {
+      var item = match.item;
+      var row = document.createElement("li");
+      var link = document.createElement("a");
+      var title = document.createElement("span");
+      var section = document.createElement("span");
+      link.href = item.url;
+      title.className = "index-title";
+      title.textContent = item.title;
+      section.className = "pin-mark";
+      section.textContent = text[item.section] || item.section;
+      title.appendChild(section);
+      link.appendChild(title);
+
+      if (item.date) {
+        var time = document.createElement("time");
+        time.dateTime = item.date;
+        time.textContent = item.date;
+        link.appendChild(time);
+      }
+      row.appendChild(link);
+
+      var snippet = searchSnippet(item, tokens);
+      if (snippet) {
+        var summary = document.createElement("p");
+        summary.className = "dek";
+        summary.textContent = snippet;
+        row.appendChild(summary);
+      }
+      searchResults.appendChild(row);
+    });
+  }
+
+  function runSearch() {
+    searchQuery = searchQuery.trim();
+    searchRun += 1;
+    var run = searchRun;
+    searchMatches = [];
+    searchFailed = false;
+    if (searchResults) searchResults.textContent = "";
+    if (!searchQuery) {
+      if (searchStatus) searchStatus.textContent = "";
+      return;
+    }
+
+    if (searchStatus) searchStatus.textContent = searchCopy().searchLoading;
+    loadSearchIndex()
+      .then(function (index) {
+        if (run !== searchRun) return;
+        var normalized = normalizeSearch(searchQuery);
+        var tokens = normalized.split(" ");
+        searchMatches = index.map(function (item) {
+          return { item: item, score: scoreSearchItem(item, tokens, normalized) };
+        }).filter(function (match) {
+          return match.score > 0;
+        }).sort(function (a, b) {
+          if (a.score !== b.score) return b.score - a.score;
+          if (a.item.date !== b.item.date) return b.item.date.localeCompare(a.item.date);
+          return a.item.title.localeCompare(b.item.title);
+        });
+        renderSearchResults();
+      })
+      .catch(function () {
+        if (run !== searchRun) return;
+        searchFailed = true;
+        if (searchStatus) searchStatus.textContent = searchCopy().searchError;
+      });
+  }
+
+  function initSearch() {
+    if (!searchForm || !searchInput) return;
+
+    refreshSearch = function () {
+      if (searchFailed) {
+        if (searchStatus) searchStatus.textContent = searchCopy().searchError;
+      } else if (searchQuery && searchIndex) {
+        renderSearchResults();
+      } else if (searchQuery) {
+        if (searchStatus) searchStatus.textContent = searchCopy().searchLoading;
+      }
+    };
+
+    searchForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      searchQuery = searchInput.value.trim();
+      var suffix = searchQuery ? "?q=" + encodeURIComponent(searchQuery) : "";
+      window.history.pushState(null, "", window.location.pathname + suffix);
+      runSearch();
+    });
+
+    window.addEventListener("popstate", function () {
+      searchQuery = new URLSearchParams(window.location.search).get("q") || "";
+      searchInput.value = searchQuery;
+      runSearch();
+    });
+
+    searchQuery = new URLSearchParams(window.location.search).get("q") || "";
+    searchInput.value = searchQuery;
+    if (searchQuery) runSearch();
   }
 
   /* Article lock (soft gate for casual readers) */
@@ -613,6 +847,7 @@
 
   apply(preferredLanguage());
   initGround();
+  initSearch();
   initLock();
   initThemeToggle();
 })();

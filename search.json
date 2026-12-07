@@ -1,0 +1,28 @@
+---
+layout: null
+permalink: /search.json
+---
+{% assign about_pages = site.pages | where: "section", "about" %}
+{% assign documents = site.briefings | concat: site.writings | concat: about_pages %}
+[
+  {
+    "title": "Patrick Wong",
+    "url": "/",
+    "date": "",
+    "section": "home",
+    "description": "Living, Loving, Party Going.",
+    "locked": false,
+    "content": "Living, Loving, Party Going. 活着，爱着，赴宴去。 活著，愛著，赴宴去。"
+  }{% if documents.size > 0 %},{% endif %}
+  {% for document in documents %}
+  {
+    "title": {{ document.title | jsonify }},
+    "url": {{ document.url | jsonify }},
+    "date": {% if document.date %}{{ document.date | date: "%Y-%m-%d" | jsonify }}{% else %}""{% endif %},
+    "section": {{ document.section | jsonify }},
+    "description": {{ document.dek | default: "" | jsonify }},
+    "locked": {% if document.lock %}true{% else %}false{% endif %},
+    "content": {% if document.lock %}""{% else %}{% assign searchable_content = document.content | split: '<script type="application/ld+json">' | first %}{{ searchable_content | markdownify | strip_html | jsonify }}{% endif %}
+  }{% unless forloop.last %},{% endunless %}
+  {% endfor %}
+]

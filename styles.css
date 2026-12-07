@@ -154,6 +154,7 @@ body.is-reading .ground::after {
 
 .sections {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.95rem;
 }
 
@@ -619,4 +620,26 @@ body.is-reading main.reading .lock {
   padding-top: 1.5rem;
   border-top: 1px solid var(--quiet);
   max-width: 36rem;
+}
+
+/* Previous and next articles */
+.entry-nav {
+  align-items: flex-start;
+  gap: 2rem;
+}
+
+.entry-nav-slot {
+  max-width: 48%;
+}
+
+.entry-nav-next {
+  margin-left: auto;
+  text-align: right;
+}
+
+.entry-nav-title {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--quiet);
+  line-height: 1.45;
 }

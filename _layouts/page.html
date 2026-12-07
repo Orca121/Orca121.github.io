@@ -88,6 +88,64 @@
           {% endif %}
         </nav>
         {% endif %}
+        {% elsif page.search_page %}
+        <article>
+          <h1 data-i18n="search">Search</h1>
+          <div class="prose">
+            <div class="lock">
+              <form class="lock-form" id="search-form" role="search">
+                <label class="lock-label" for="search-query" data-i18n="searchLabel">Search this site</label>
+                <input class="lock-input" id="search-query" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search">
+                <button class="lock-submit" type="submit" data-i18n="searchSubmit">Search</button>
+              </form>
+            </div>
+            <p class="entry-meta" id="search-status" role="status" aria-live="polite"></p>
+            <ul class="index" id="search-results"></ul>
+            <noscript><p>Search requires JavaScript.</p></noscript>
+          </div>
+        </article>
+        {% elsif page.archive_index %}
+        <article>
+          <h1 data-i18n="archive">Archive</h1>
+          <div class="prose">
+            {% assign archive_notes = site.briefings | concat: site.writings | sort: "date" | reverse %}
+            {% assign archive_years = archive_notes | group_by_exp: "note", "note.date | date: '%Y'" %}
+            {% for year in archive_years %}
+            <h2><a href="/archive/{{ year.name }}/">{{ year.name }}</a> ({{ year.items.size }})</h2>
+            {% assign archive_months = year.items | group_by_exp: "note", "note.date | date: '%m'" %}
+            <p>
+              {% for month in archive_months %}<a href="/archive/{{ year.name }}/{{ month.name }}/">{{ year.name }}-{{ month.name }}</a> ({{ month.items.size }}){% unless forloop.last %} · {% endunless %}{% endfor %}
+            </p>
+            {% endfor %}
+          </div>
+        </article>
+        {% elsif page.archive_year %}
+        <article>
+          <h1>{{ page.archive_year }}{% if page.archive_month %}-{{ page.archive_month }}{% endif %}</h1>
+          <p class="entry-meta"><a href="/archive/" data-i18n="archive">Archive</a></p>
+          {% assign all_notes = site.briefings | concat: site.writings | sort: "date" | reverse %}
+          {% assign archive_years = all_notes | group_by_exp: "note", "note.date | date: '%Y'" %}
+          {% for archive_group in archive_years %}
+            {% if archive_group.name == page.archive_year %}{% assign archive_notes = archive_group.items %}{% endif %}
+          {% endfor %}
+          {% if page.archive_month %}
+            {% assign archive_months = archive_notes | group_by_exp: "note", "note.date | date: '%m'" %}
+            {% for archive_group in archive_months %}
+              {% if archive_group.name == page.archive_month %}{% assign archive_notes = archive_group.items %}{% endif %}
+            {% endfor %}
+          {% endif %}
+          <ul class="index">
+            {% for note in archive_notes %}
+            <li>
+              <a href="{{ note.url }}">
+                <span class="index-title">{{ note.title }}<span class="pin-mark" data-i18n="{{ note.section }}">{% if note.section == "briefings" %}Briefings{% else %}Writings{% endif %}</span></span>
+                <time datetime="{{ note.date | date: '%Y-%m-%d' }}">{{ note.date | date: '%Y-%m-%d' }}</time>
+              </a>
+              {% if note.dek %}<p class="dek">{{ note.dek }}</p>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </article>
         {% else %}
         {% assign locked = false %}
         {% if page.lock %}
@@ -116,6 +174,30 @@
           <div class="prose">{{ content }}</div>
           {% endif %}
         </article>
+        {% if page.section == "briefings" or page.section == "writings" %}
+          {% if page.section == "briefings" %}
+            {% assign entry_notes = site.briefings | sort: "date" %}
+          {% else %}
+            {% assign entry_notes = site.writings | sort: "date" %}
+          {% endif %}
+          {% for note in entry_notes %}
+            {% if note.url == page.url %}{% assign entry_position = forloop.index0 %}{% endif %}
+          {% endfor %}
+          {% assign previous_position = entry_position | minus: 1 %}
+          {% assign next_position = entry_position | plus: 1 %}
+          {% if previous_position >= 0 %}{% assign previous_note = entry_notes[previous_position] %}{% endif %}
+          {% assign next_note = entry_notes[next_position] %}
+          {% if previous_note or next_note %}
+        <nav class="pager entry-nav" data-i18n-label="entryPager" aria-label="Article navigation">
+          <span class="entry-nav-slot">
+            {% if previous_note %}<a class="pager-prev" href="{{ previous_note.url }}"><span data-i18n="previousArticle">Previous</span><span class="entry-nav-title">{{ previous_note.title }}</span></a>{% endif %}
+          </span>
+          <span class="entry-nav-slot entry-nav-next">
+            {% if next_note %}<a class="pager-next" href="{{ next_note.url }}"><span data-i18n="nextArticle">Next</span><span class="entry-nav-title">{{ next_note.title }}</span></a>{% endif %}
+          </span>
+        </nav>
+          {% endif %}
+        {% endif %}
         {% if site.giscus and page.comments != false %}
         <section class="comments" id="comments" aria-label="Comments" data-i18n-label="comments" hidden
           data-giscus-repo="{{ site.giscus.repo }}"
