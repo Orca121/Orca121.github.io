@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate static collection pagination and date archives for GitHub Pages."""
+"""Generate per-collection year and month archive pages for GitHub Pages."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-PER_PAGE = 10
 COLLECTIONS = ("briefings", "writings")
 MARKER = "generated_by: scripts/generate_indexes.py"
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,6 +64,7 @@ def write_page(root: Path, relative: str, fields: list[tuple[str, str]]) -> Path
 
 def remove_stale(root: Path, expected: set[Path]) -> None:
     bases = [root / "archive"]
+    bases.extend(root / collection / "archive" for collection in COLLECTIONS)
     bases.extend(root / collection / "page" for collection in COLLECTIONS)
     for base in bases:
         if not base.exists():
@@ -80,69 +80,55 @@ def remove_stale(root: Path, expected: set[Path]) -> None:
                 pass
 
 
-def generate(root: Path) -> tuple[int, int]:
+def generate(root: Path) -> int:
     expected: set[Path] = set()
-    pagination_count = 0
     archive_count = 0
-    archive_dates: set[tuple[str, str]] = set()
 
     for collection in COLLECTIONS:
         notes = documents(root, collection)
-        archive_dates.update((note["date"][0:4], note["date"][5:7]) for note in notes)
-        total_pages = max(1, (len(notes) + PER_PAGE - 1) // PER_PAGE)
-        for number in range(2, total_pages + 1):
-            relative = f"{collection}/page/{number}/index.md"
-            fields = [
+        dates = {(note["date"][0:4], note["date"][5:7]) for note in notes}
+        years = sorted({year for year, _ in dates}, reverse=True)
+
+        for year in years:
+            year_path = f"{collection}/archive/{year}/index.md"
+            year_fields = [
                 ("layout", "page"),
-                ("title", f'"{collection.capitalize()}"'),
+                ("title", '"Archive"'),
                 ("section", collection),
-                ("index_for", collection),
-                ("list_page", str(number)),
-                ("comments", "false"),
-                ("permalink", f"/{collection}/page/{number}/"),
-            ]
-            expected.add(write_page(root, relative, fields))
-            pagination_count += 1
-
-    years = sorted({year for year, _ in archive_dates}, reverse=True)
-    for year in years:
-        year_path = f"archive/{year}/index.md"
-        year_fields = [
-            ("layout", "page"),
-            ("title", f'"{year}"'),
-            ("section", "archive"),
-            ("archive_year", f'"{year}"'),
-            ("comments", "false"),
-            ("permalink", f"/archive/{year}/"),
-        ]
-        expected.add(write_page(root, year_path, year_fields))
-        archive_count += 1
-
-        months = sorted((month for item_year, month in archive_dates if item_year == year), reverse=True)
-        for month in months:
-            month_path = f"archive/{year}/{month}/index.md"
-            month_fields = [
-                ("layout", "page"),
-                ("title", f'"{year}-{month}"'),
-                ("section", "archive"),
+                ("tool", "archive"),
                 ("archive_year", f'"{year}"'),
-                ("archive_month", f'"{month}"'),
                 ("comments", "false"),
-                ("permalink", f"/archive/{year}/{month}/"),
+                ("permalink", f"/{collection}/archive/{year}/"),
             ]
-            expected.add(write_page(root, month_path, month_fields))
+            expected.add(write_page(root, year_path, year_fields))
             archive_count += 1
 
+            months = sorted((month for item_year, month in dates if item_year == year), reverse=True)
+            for month in months:
+                month_path = f"{collection}/archive/{year}/{month}/index.md"
+                month_fields = [
+                    ("layout", "page"),
+                    ("title", '"Archive"'),
+                    ("section", collection),
+                    ("tool", "archive"),
+                    ("archive_year", f'"{year}"'),
+                    ("archive_month", f'"{month}"'),
+                    ("comments", "false"),
+                    ("permalink", f"/{collection}/archive/{year}/{month}/"),
+                ]
+                expected.add(write_page(root, month_path, month_fields))
+                archive_count += 1
+
     remove_stale(root, expected)
-    return pagination_count, archive_count
+    return archive_count
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    pagination, archives = generate(args.root)
-    print(f"Generated {pagination} pagination pages and {archives} archive pages.")
+    archives = generate(args.root)
+    print(f"Generated {archives} archive pages.")
 
 
 if __name__ == "__main__":

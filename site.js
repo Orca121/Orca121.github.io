@@ -11,7 +11,10 @@
       briefings: "简报",
       writings: "文字",
       sections: "栏目",
+      sectionTools: "栏目导航",
       home: "首页",
+      all: "全部",
+      allSections: "全部栏目",
       search: "搜索",
       archive: "归档",
       about: "关于",
@@ -20,9 +23,13 @@
       places: "页面",
       pinned: "置顶",
       pager: "分页",
+      pageLabel: "页码",
+      perPage: "每页",
+      go: "跳转",
       previousPage: "上一页",
       nextPage: "下一页",
-      searchLabel: "搜索全站",
+      searchLabel: "关键词",
+      scope: "范围",
       searchSubmit: "搜索",
       searchLoading: "正在搜索…",
       searchResults: "{count} 条结果",
@@ -47,7 +54,10 @@
       briefings: "簡報",
       writings: "文字",
       sections: "欄目",
+      sectionTools: "欄目導覽",
       home: "首頁",
+      all: "全部",
+      allSections: "全部欄目",
       search: "搜尋",
       archive: "歸檔",
       about: "關於",
@@ -56,9 +66,13 @@
       places: "頁面",
       pinned: "置頂",
       pager: "分頁",
+      pageLabel: "頁碼",
+      perPage: "每頁",
+      go: "跳轉",
       previousPage: "上一頁",
       nextPage: "下一頁",
-      searchLabel: "搜尋全站",
+      searchLabel: "關鍵詞",
+      scope: "範圍",
       searchSubmit: "搜尋",
       searchLoading: "正在搜尋…",
       searchResults: "{count} 條結果",
@@ -83,7 +97,10 @@
       briefings: "Briefings",
       writings: "Writings",
       sections: "Sections",
+      sectionTools: "Section navigation",
       home: "Home",
+      all: "All",
+      allSections: "All sections",
       search: "Search",
       archive: "Archive",
       about: "About",
@@ -92,9 +109,13 @@
       places: "Pages",
       pinned: "Pinned",
       pager: "Pagination",
+      pageLabel: "Page",
+      perPage: "Per page",
+      go: "Go",
       previousPage: "Previous",
       nextPage: "Next",
-      searchLabel: "Search this site",
+      searchLabel: "Keywords",
+      scope: "Scope",
       searchSubmit: "Search",
       searchLoading: "Searching…",
       searchResults: "{count} results",
@@ -421,11 +442,14 @@
     }
   }
 
-  /* Full-site search. Locked documents only expose their title and summary. */
+  /* Section-aware full-site search. Locked documents only expose their title and summary. */
   var searchForm = document.getElementById("search-form");
   var searchInput = document.getElementById("search-query");
+  var searchScopeSelect = document.getElementById("search-scope");
   var searchStatus = document.getElementById("search-status");
   var searchResults = document.getElementById("search-results");
+  var searchDefaultScope = searchForm ? searchForm.getAttribute("data-search-section") || "all" : "all";
+  var searchScope = searchDefaultScope;
   var searchIndex = null;
   var searchRequest = null;
   var searchQuery = "";
@@ -444,6 +468,24 @@
   function searchTokens() {
     var normalized = normalizeSearch(searchQuery);
     return normalized ? normalized.split(" ") : [];
+  }
+
+  function isSearchScope(value) {
+    return value === "all" || value === "briefings" || value === "writings";
+  }
+
+  function searchScopeFromUrl() {
+    var value = new URLSearchParams(window.location.search).get("scope");
+    return isSearchScope(value) ? value : searchDefaultScope;
+  }
+
+  function searchUrl(scope) {
+    var url = new URL(window.location.href);
+    if (searchQuery) url.searchParams.set("q", searchQuery);
+    else url.searchParams.delete("q");
+    if (scope === searchDefaultScope) url.searchParams.delete("scope");
+    else url.searchParams.set("scope", scope);
+    return url.pathname + url.search;
   }
 
   function loadSearchIndex() {
@@ -551,6 +593,8 @@
 
   function runSearch() {
     searchQuery = searchQuery.trim();
+    if (searchScopeSelect) searchScope = searchScopeSelect.value;
+    if (!isSearchScope(searchScope)) searchScope = searchDefaultScope;
     searchRun += 1;
     var run = searchRun;
     searchMatches = [];
@@ -568,9 +612,10 @@
         var normalized = normalizeSearch(searchQuery);
         var tokens = normalized.split(" ");
         searchMatches = index.map(function (item) {
+          if (searchScope !== "all" && item.section !== searchScope) return null;
           return { item: item, score: scoreSearchItem(item, tokens, normalized) };
         }).filter(function (match) {
-          return match.score > 0;
+          return match && match.score > 0;
         }).sort(function (a, b) {
           if (a.score !== b.score) return b.score - a.score;
           if (a.item.date !== b.item.date) return b.item.date.localeCompare(a.item.date);
@@ -601,20 +646,151 @@
     searchForm.addEventListener("submit", function (event) {
       event.preventDefault();
       searchQuery = searchInput.value.trim();
-      var suffix = searchQuery ? "?q=" + encodeURIComponent(searchQuery) : "";
-      window.history.pushState(null, "", window.location.pathname + suffix);
+      if (searchScopeSelect) searchScope = searchScopeSelect.value;
+      window.history.pushState(null, "", searchUrl(searchScope));
       runSearch();
     });
 
+    if (searchScopeSelect) {
+      searchScopeSelect.addEventListener("change", function () {
+        searchScope = searchScopeSelect.value;
+        if (!searchQuery) return;
+        window.history.pushState(null, "", searchUrl(searchScope));
+        runSearch();
+      });
+    }
+
     window.addEventListener("popstate", function () {
-      searchQuery = new URLSearchParams(window.location.search).get("q") || "";
+      var params = new URLSearchParams(window.location.search);
+      searchQuery = params.get("q") || "";
+      searchScope = searchScopeFromUrl();
+      if (searchScopeSelect) searchScopeSelect.value = searchScope;
       searchInput.value = searchQuery;
       runSearch();
     });
 
     searchQuery = new URLSearchParams(window.location.search).get("q") || "";
+    searchScope = searchScopeFromUrl();
+    if (searchScopeSelect) searchScopeSelect.value = searchScope;
     searchInput.value = searchQuery;
     if (searchQuery) runSearch();
+  }
+
+  /* Collection pagination with adjustable page size and direct page jump. */
+  var listPager = document.getElementById("list-pager");
+  var pagedList = document.querySelector(".index[data-paged]");
+  var listPageInput = document.getElementById("list-page");
+  var listSizeInput = document.getElementById("list-size");
+  var listTotal = document.getElementById("list-total");
+  var listPrevious = document.getElementById("list-prev");
+  var listNext = document.getElementById("list-next");
+  var listGo = document.getElementById("list-go");
+
+  function initListPager() {
+    if (!listPager || !pagedList || !listPageInput || !listSizeInput || !listTotal) return;
+    var items = Array.prototype.slice.call(pagedList.querySelectorAll(".index-item"));
+    if (items.length <= 10) return;
+
+    var defaultPerPage = 10;
+    var perPage = defaultPerPage;
+    var currentPage = 1;
+    var totalPages = 1;
+
+    function clamp(value, minimum, maximum) {
+      return Math.min(Math.max(value, minimum), maximum);
+    }
+
+    function integer(value, fallback) {
+      var parsed = parseInt(value, 10);
+      return isNaN(parsed) ? fallback : parsed;
+    }
+
+    function readState() {
+      var params = new URLSearchParams(window.location.search);
+      perPage = clamp(integer(params.get("per"), defaultPerPage), 1, items.length);
+      currentPage = Math.max(1, integer(params.get("page"), 1));
+    }
+
+    function writeUrl(mode) {
+      var url = new URL(window.location.href);
+      if (perPage === defaultPerPage) url.searchParams.delete("per");
+      else url.searchParams.set("per", String(perPage));
+      if (currentPage === 1) url.searchParams.delete("page");
+      else url.searchParams.set("page", String(currentPage));
+      var next = url.pathname + url.search;
+      var current = window.location.pathname + window.location.search;
+      if (next !== current) {
+        window.history[mode === "push" ? "pushState" : "replaceState"](null, "", next);
+      }
+    }
+
+    function render(mode) {
+      totalPages = Math.max(1, Math.ceil(items.length / perPage));
+      currentPage = clamp(currentPage, 1, totalPages);
+      var start = (currentPage - 1) * perPage;
+      var end = start + perPage;
+
+      items.forEach(function (item, index) {
+        item.hidden = index < start || index >= end;
+      });
+
+      listPageInput.max = String(totalPages);
+      listPageInput.value = String(currentPage);
+      listSizeInput.max = String(items.length);
+      listSizeInput.value = String(perPage);
+      listTotal.textContent = String(totalPages);
+      if (listPrevious) listPrevious.disabled = currentPage <= 1;
+      if (listNext) listNext.disabled = currentPage >= totalPages;
+      listPager.hidden = false;
+
+      if (mode) {
+        writeUrl(mode);
+        if (mode === "push") pagedList.scrollIntoView({ block: "start" });
+      }
+    }
+
+    function apply(mode) {
+      perPage = clamp(integer(listSizeInput.value, defaultPerPage), 1, items.length);
+      currentPage = Math.max(1, integer(listPageInput.value, 1));
+      render(mode);
+    }
+
+    if (listPrevious) {
+      listPrevious.addEventListener("click", function () {
+        currentPage -= 1;
+        render("push");
+      });
+    }
+    if (listNext) {
+      listNext.addEventListener("click", function () {
+        currentPage += 1;
+        render("push");
+      });
+    }
+    if (listGo) listGo.addEventListener("click", function () { apply("push"); });
+
+    listPageInput.addEventListener("change", function () { apply("push"); });
+    listSizeInput.addEventListener("change", function () {
+      perPage = clamp(integer(listSizeInput.value, defaultPerPage), 1, items.length);
+      currentPage = 1;
+      render("push");
+    });
+
+    [listPageInput, listSizeInput].forEach(function (input) {
+      input.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        apply("push");
+      });
+    });
+
+    window.addEventListener("popstate", function () {
+      readState();
+      render(null);
+    });
+
+    readState();
+    render("replace");
   }
 
   /* Article lock (soft gate for casual readers) */
@@ -847,6 +1023,7 @@
 
   apply(preferredLanguage());
   initGround();
+  initListPager();
   initSearch();
   initLock();
   initThemeToggle();

@@ -1,0 +1,8 @@
+{% assign section_name = page.section %}
+{% if page.index_for %}{% assign section_name = page.index_for %}{% endif %}
+{% assign section_root = "/" | append: section_name | append: "/" %}
+<nav class="section-bar" data-i18n-label="sectionTools" aria-label="Section navigation">
+  <a href="{{ section_root }}" data-i18n="all"{% if page.index_for %} aria-current="page"{% endif %}>All</a>
+  <a href="{{ section_root }}search/" data-i18n="search"{% if page.tool == "search" %} aria-current="page"{% endif %}>Search</a>
+  <a href="{{ section_root }}archive/" data-i18n="archive"{% if page.tool == "archive" %} aria-current="page"{% endif %}>Archive</a>
+</nav>

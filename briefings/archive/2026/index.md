@@ -1,10 +1,10 @@
 ---
 layout: page
-title: "Briefings"
+title: "Archive"
 section: briefings
-index_for: briefings
-list_page: 2
+tool: archive
+archive_year: "2026"
 comments: false
-permalink: /briefings/page/2/
+permalink: /briefings/archive/2026/
 generated_by: scripts/generate_indexes.py
 ---

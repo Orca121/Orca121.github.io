@@ -1,8 +1,9 @@
 ---
 layout: page
 title: Archive
-permalink: /archive/
-section: archive
+permalink: /writings/archive/
+section: writings
+tool: archive
 archive_index: true
 comments: false
 ---

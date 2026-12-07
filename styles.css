@@ -508,6 +508,10 @@ body.is-reading main.reading .lock {
   letter-spacing: 0.01em;
 }
 
+.pager[hidden] {
+  display: none;
+}
+
 .pager a {
   color: inherit;
   text-decoration: none;
@@ -518,14 +522,6 @@ body.is-reading main.reading .lock {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 0.16em;
-}
-
-.pager-status {
-  margin: 0 auto;
-}
-
-.pager .is-disabled {
-  visibility: hidden;
 }
 
 /* Article lock (soft gate) */
@@ -642,4 +638,248 @@ body.is-reading main.reading .lock {
   margin-top: 0.35rem;
   color: var(--quiet);
   line-height: 1.45;
+}
+
+/* Section tools */
+.section-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.55rem 1.1rem;
+  margin-top: 1.35rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--quiet);
+}
+
+.section-bar a {
+  color: var(--quiet);
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.section-bar a:hover,
+.section-bar a:focus-visible,
+.section-bar a[aria-current="page"] {
+  color: var(--ink);
+}
+
+.section-bar a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+.section-bar + .index {
+  margin-top: 1.4rem;
+}
+
+/* Archive as a compact two-level navigation bar */
+.archive-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1.4rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--quiet);
+}
+
+.archive-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 1rem;
+}
+
+.archive-nav a {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--quiet);
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.archive-nav a:hover,
+.archive-nav a:focus-visible,
+.archive-nav a.is-active,
+.archive-nav a[aria-current="page"] {
+  color: var(--ink);
+}
+
+.archive-nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+.archive-years a {
+  font-size: 0.82rem;
+  letter-spacing: 0.01em;
+}
+
+.archive-months a {
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+}
+
+.archive-count {
+  margin-left: 0.22em;
+  color: var(--quiet);
+  font-size: 0.66em;
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-nav + .index {
+  margin-top: 1.55rem;
+}
+
+/* Search scope */
+.search-form {
+  align-items: center;
+}
+
+.search-scope-label {
+  color: var(--quiet);
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+}
+
+.search-scope {
+  max-width: 9.5rem;
+  margin: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--quiet);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.search-scope:focus-visible {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+.search-scope option {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Adjustable collection pagination */
+.list-pager {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.1rem;
+  max-width: 42rem;
+}
+
+.pager-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem 1rem;
+  margin-inline: auto;
+}
+
+.pager-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pager-input {
+  width: 3.2rem;
+  margin: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--quiet);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.pager-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+.pager-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.pager-step,
+.pager-go {
+  margin: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pager-step:hover:not(:disabled),
+.pager-step:focus-visible,
+.pager-go:hover,
+.pager-go:focus-visible {
+  color: var(--ink);
+}
+
+.pager-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pager-step:focus-visible,
+.pager-go:focus-visible {
+  outline: 1px solid var(--quiet);
+  outline-offset: 3px;
+}
+
+.pager-go {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.index-item[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .list-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0.75rem;
+  }
+
+  .pager-settings {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-content: flex-start;
+    margin-inline: 0;
+  }
+
+  .list-pager .pager-prev {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .list-pager .pager-next {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
 }

@@ -1,8 +1,9 @@
 ---
 layout: page
 title: Search
-permalink: /search/
-section: search
+permalink: /briefings/search/
+section: briefings
+tool: search
 search_page: true
 comments: false
 ---
