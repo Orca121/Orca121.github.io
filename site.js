@@ -448,6 +448,8 @@
   var searchScopeSelect = document.getElementById("search-scope");
   var searchStatus = document.getElementById("search-status");
   var searchResults = document.getElementById("search-results");
+  var searchToggle = document.getElementById("search-toggle");
+  var searchPanel = document.getElementById("search-panel");
   var searchDefaultScope = searchForm ? searchForm.getAttribute("data-search-section") || "all" : "all";
   var searchScope = searchDefaultScope;
   var searchIndex = null;
@@ -486,6 +488,43 @@
     if (scope === searchDefaultScope) url.searchParams.delete("scope");
     else url.searchParams.set("scope", scope);
     return url.pathname + url.search;
+  }
+
+  function setCollectionVisible(visible) {
+    if (pagedList) pagedList.hidden = !visible;
+    if (listPager) listPager.hidden = !visible;
+  }
+
+  function setSearchOpen(open) {
+    if (!searchPanel) return;
+    searchPanel.hidden = !open;
+    if (searchToggle) searchToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function clearSearchUrl(mode) {
+    var url = new URL(window.location.href);
+    url.searchParams.delete("q");
+    url.searchParams.delete("scope");
+    var next = url.pathname + url.search;
+    if (next !== window.location.pathname + window.location.search) {
+      window.history[mode === "push" ? "pushState" : "replaceState"](null, "", next);
+    }
+  }
+
+  function resetSearchState() {
+    searchRun += 1;
+    searchQuery = "";
+    searchMatches = [];
+    searchFailed = false;
+    if (searchInput) searchInput.value = "";
+    if (searchResults) searchResults.textContent = "";
+    if (searchStatus) searchStatus.textContent = "";
+    if (searchScopeSelect) {
+      searchScope = searchDefaultScope;
+      searchScopeSelect.value = searchScope;
+    }
+    setCollectionVisible(true);
+    setSearchOpen(false);
   }
 
   function loadSearchIndex() {
@@ -602,9 +641,12 @@
     if (searchResults) searchResults.textContent = "";
     if (!searchQuery) {
       if (searchStatus) searchStatus.textContent = "";
+      setCollectionVisible(true);
       return;
     }
 
+    setSearchOpen(true);
+    setCollectionVisible(false);
     if (searchStatus) searchStatus.textContent = searchCopy().searchLoading;
     loadSearchIndex()
       .then(function (index) {
@@ -643,10 +685,28 @@
       }
     };
 
+    if (searchToggle) {
+      searchToggle.addEventListener("click", function () {
+        if (searchPanel && searchPanel.hidden) {
+          setSearchOpen(true);
+          searchInput.focus();
+        } else {
+          resetSearchState();
+          clearSearchUrl("push");
+        }
+      });
+    }
+
     searchForm.addEventListener("submit", function (event) {
       event.preventDefault();
       searchQuery = searchInput.value.trim();
+      if (!searchQuery) {
+        resetSearchState();
+        clearSearchUrl("push");
+        return;
+      }
       if (searchScopeSelect) searchScope = searchScopeSelect.value;
+      setSearchOpen(true);
       window.history.pushState(null, "", searchUrl(searchScope));
       runSearch();
     });
@@ -666,6 +726,11 @@
       searchScope = searchScopeFromUrl();
       if (searchScopeSelect) searchScopeSelect.value = searchScope;
       searchInput.value = searchQuery;
+      if (!searchQuery) {
+        resetSearchState();
+        return;
+      }
+      setSearchOpen(true);
       runSearch();
     });
 
@@ -673,7 +738,10 @@
     searchScope = searchScopeFromUrl();
     if (searchScopeSelect) searchScopeSelect.value = searchScope;
     searchInput.value = searchQuery;
-    if (searchQuery) runSearch();
+    if (searchQuery) {
+      setSearchOpen(true);
+      runSearch();
+    }
   }
 
   /* Collection pagination with adjustable page size and direct page jump. */
@@ -684,14 +752,13 @@
   var listTotal = document.getElementById("list-total");
   var listPrevious = document.getElementById("list-prev");
   var listNext = document.getElementById("list-next");
-  var listGo = document.getElementById("list-go");
 
   function initListPager() {
     if (!listPager || !pagedList || !listPageInput || !listSizeInput || !listTotal) return;
     var items = Array.prototype.slice.call(pagedList.querySelectorAll(".index-item"));
-    if (items.length <= 10) return;
+    if (!items.length) return;
 
-    var defaultPerPage = 10;
+    var defaultPerPage = Math.max(1, Math.min(10, items.length));
     var perPage = defaultPerPage;
     var currentPage = 1;
     var totalPages = 1;
@@ -749,10 +816,16 @@
       }
     }
 
-    function apply(mode) {
+    function applyPage(mode) {
       perPage = clamp(integer(listSizeInput.value, defaultPerPage), 1, items.length);
       currentPage = Math.max(1, integer(listPageInput.value, 1));
       render(mode);
+    }
+
+    function applySize() {
+      perPage = clamp(integer(listSizeInput.value, defaultPerPage), 1, items.length);
+      currentPage = 1;
+      render("push");
     }
 
     if (listPrevious) {
@@ -767,21 +840,19 @@
         render("push");
       });
     }
-    if (listGo) listGo.addEventListener("click", function () { apply("push"); });
 
-    listPageInput.addEventListener("change", function () { apply("push"); });
-    listSizeInput.addEventListener("change", function () {
-      perPage = clamp(integer(listSizeInput.value, defaultPerPage), 1, items.length);
-      currentPage = 1;
-      render("push");
+    listPageInput.addEventListener("change", function () { applyPage("push"); });
+    listSizeInput.addEventListener("change", applySize);
+
+    listPageInput.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      applyPage("push");
     });
-
-    [listPageInput, listSizeInput].forEach(function (input) {
-      input.addEventListener("keydown", function (event) {
-        if (event.key !== "Enter") return;
-        event.preventDefault();
-        apply("push");
-      });
+    listSizeInput.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      applySize();
     });
 
     window.addEventListener("popstate", function () {

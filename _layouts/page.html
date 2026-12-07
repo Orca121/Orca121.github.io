@@ -7,7 +7,7 @@
     <meta name="description" content="Personal site of Patrick Wong.">
     {% include theme-head.html %}
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/styles.css?v=20261207-v1">
+    <link rel="stylesheet" href="/styles.css?v=20261207-v2">
   </head>
   <body class="is-reading">
     <div class="ground is-still" aria-hidden="true">
@@ -18,12 +18,32 @@
       <main class="reading">
         {% if page.index_for %}
         <h1 data-i18n="{{ page.index_for }}">{% if page.index_for == "writings" %}Writings{% else %}Briefings{% endif %}</h1>
-        {% include section-bar.html %}
         {% if page.index_for == "writings" %}
           {% assign notes = site.writings | sort: "date" | reverse %}
+          {% assign section_root = "/writings/" %}
         {% else %}
           {% assign notes = site.briefings | sort: "date" | reverse %}
+          {% assign section_root = "/briefings/" %}
         {% endif %}
+        <div class="section-tools">
+          <button type="button" class="section-action section-search" id="search-toggle" aria-expanded="false" aria-controls="search-panel" data-i18n="search">Search</button>
+          <a class="section-action" href="{{ section_root }}archive/" data-i18n="archive">Archive</a>
+        </div>
+        <section class="search-panel" id="search-panel" hidden>
+          <form class="search-form" id="search-form" data-search-section="{{ page.index_for }}" role="search">
+            <label class="search-label" for="search-query" data-i18n="searchLabel">Keywords</label>
+            <input class="search-input" id="search-query" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search">
+            <label class="search-label" for="search-scope" data-i18n="scope">Scope</label>
+            <select class="search-scope" id="search-scope" name="scope">
+              <option value="all" data-i18n="allSections">All sections</option>
+              <option value="briefings" data-i18n="briefings"{% if page.index_for == "briefings" %} selected{% endif %}>Briefings</option>
+              <option value="writings" data-i18n="writings"{% if page.index_for == "writings" %} selected{% endif %}>Writings</option>
+            </select>
+            <button class="search-submit" type="submit" data-i18n="searchSubmit">Search</button>
+          </form>
+          <p class="search-status" id="search-status" role="status" aria-live="polite"></p>
+          <ul class="index search-results" id="search-results"></ul>
+        </section>
         {% assign pinned_notes = notes | where: "pinned", true %}
         {% assign other_notes = notes | where_exp: "note", "note.pinned != true" %}
         <ul class="index" data-paged>
@@ -47,48 +67,21 @@
           {% endfor %}
         </ul>
         <nav class="pager list-pager" id="list-pager" data-i18n-label="pager" aria-label="Pagination" hidden>
-          <button type="button" class="pager-step pager-prev" id="list-prev" data-i18n="previousPage">Previous</button>
-          <span class="pager-settings">
-            <span class="pager-field">
-              <label for="list-page" data-i18n="pageLabel">Page</label>
-              <input class="pager-input" id="list-page" type="number" min="1" value="1" inputmode="numeric">
-              <span class="pager-total">/ <span id="list-total">1</span></span>
-            </span>
-            <span class="pager-field">
-              <label for="list-size" data-i18n="perPage">Per page</label>
-              <input class="pager-input" id="list-size" type="number" min="1" max="50" value="10" inputmode="numeric">
-            </span>
-            <button type="button" class="pager-go" id="list-go" data-i18n="go">Go</button>
+          <button type="button" class="pager-arrow pager-prev" id="list-prev" aria-label="Previous page" data-i18n-label="previousPage">←</button>
+          <span class="pager-position">
+            <input class="pager-number" id="list-page" type="number" min="1" value="1" inputmode="numeric" aria-label="Page" data-i18n-label="pageLabel">
+            <span aria-hidden="true">/</span>
+            <span id="list-total">1</span>
           </span>
-          <button type="button" class="pager-step pager-next" id="list-next" data-i18n="nextPage">Next</button>
+          <button type="button" class="pager-arrow pager-next" id="list-next" aria-label="Next page" data-i18n-label="nextPage">→</button>
+          <label class="pager-size" for="list-size">
+            <span data-i18n="perPage">Per page</span>
+            <input class="pager-number" id="list-size" type="number" min="1" max="50" value="10" inputmode="numeric">
+          </label>
         </nav>
-        {% elsif page.search_page %}
-        <article>
-          <h1 data-i18n="search">Search</h1>
-          {% include section-bar.html %}
-          <div class="prose">
-            <div class="lock">
-              <form class="lock-form search-form" id="search-form" data-search-section="{{ page.section }}" role="search">
-                <label class="lock-label" for="search-query" data-i18n="searchLabel">Keywords</label>
-                <input class="lock-input" id="search-query" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search">
-                <label class="search-scope-label" for="search-scope" data-i18n="scope">Scope</label>
-                <select class="search-scope" id="search-scope" name="scope">
-                  <option value="all" data-i18n="allSections"{% unless page.section == "briefings" or page.section == "writings" %} selected{% endunless %}>All sections</option>
-                  <option value="briefings" data-i18n="briefings"{% if page.section == "briefings" %} selected{% endif %}>Briefings</option>
-                  <option value="writings" data-i18n="writings"{% if page.section == "writings" %} selected{% endif %}>Writings</option>
-                </select>
-                <button class="lock-submit" type="submit" data-i18n="searchSubmit">Search</button>
-              </form>
-            </div>
-            <p class="entry-meta" id="search-status" role="status" aria-live="polite"></p>
-            <ul class="index" id="search-results"></ul>
-            <noscript><p>Search requires JavaScript.</p></noscript>
-          </div>
-        </article>
         {% elsif page.archive_index or page.archive_year %}
         <article>
           <h1 data-i18n="archive">Archive</h1>
-          {% include section-bar.html %}
           {% if page.section == "writings" %}
             {% assign archive_notes = site.writings | sort: "date" | reverse %}
             {% assign archive_root = "/writings/archive/" %}
@@ -209,6 +202,6 @@
         <a class="credit" href="https://commons.wikimedia.org/wiki/File:Killerwhales_jumping.jpg">Photo: Robert Pittman / NOAA</a>
       </footer>
     </div>
-    <script src="/site.js?v=20261207-v1"></script>
+    <script src="/site.js?v=20261207-v2"></script>
   </body>
 </html>
